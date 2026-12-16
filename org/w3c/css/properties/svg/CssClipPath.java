@@ -93,7 +93,7 @@ public class CssClipPath extends org.w3c.css.properties.css.CssClipPath {
      */
     public CssClipPath(ApplContext ac, CssExpression expression, boolean check)
             throws InvalidParamException {
-        if (check && expression.getCount() > 1) {
+        if (check && expression.getCount() > 2) {
             throw new InvalidParamException("unrecognize", ac);
         }
         setByUser();
@@ -166,6 +166,9 @@ public class CssClipPath extends org.w3c.css.properties.css.CssClipPath {
                         Character.toString(op), ac);
             }
         }
+        if (check && expression.getCount() == 2 && !(gotBasicShape && gotGeometryBox)) {
+            throw new InvalidParamException("unrecognize", ac);
+        }
         if (gotBasicShape || gotGeometryBox) {
             value = (values.size() == 1) ? values.get(0) : new CssValueList(values);
         }
@@ -182,6 +185,10 @@ public class CssClipPath extends org.w3c.css.properties.css.CssClipPath {
         char op;
         int nb_shape_arg = 0;
 
+        if (expression == null || expression.getCount() == 0) {
+            throw new InvalidParamException("unrecognize", ac);
+        }
+
         while (!expression.end()) {
             val = expression.getValue();
             op = expression.getOperator();
@@ -197,7 +204,7 @@ public class CssClipPath extends org.w3c.css.properties.css.CssClipPath {
                     }
                     break;
                 case CssTypes.CSS_IDENT:
-                    if (inset_round.equals(val.getIdent())) {
+                    if (nb_shape_arg > 0 && inset_round.equals(val.getIdent())) {
                         // the remainder must be a border-radius
                         CssExpression nex = new CssExpression();
                         expression.next();
@@ -206,7 +213,7 @@ public class CssClipPath extends org.w3c.css.properties.css.CssClipPath {
                             nex.setOperator(expression.getOperator());
                             expression.next();
                         }
-                        if (nex.getCount() == 0) {
+                        if (nex.getCount() == 0 || nex.getValue().getType() == CssTypes.CSS_IDENT) {
                             throw new InvalidParamException("unrecognize", ac);
                         }
                         CssBorderRadius.parseBorderCornerRadius(ac, nex, true, caller);
