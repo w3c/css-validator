@@ -134,6 +134,7 @@ content-language: en
 output-encoding-name: utf-8
 
 error.conflicting-charset: Conflicting charset definition between network and @charset \u201C%s\u201D and \u201C%s\u201D charset
+error.unknown-charset: Unknown charset \u201C%s\u201D in @charset
 
 # You can change the level warning like this (example) :
 # warning.redefinition.level: 5

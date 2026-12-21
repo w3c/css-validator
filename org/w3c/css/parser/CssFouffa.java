@@ -743,16 +743,21 @@ public final class CssFouffa extends CssParser {
      * @charset rule that has been found by the parser
      */
     public void addCharSet(String charset) throws ParseException {
-        for (CssValidatorListener listener : listeners) {
-            listener.addCharSet(charset);
-        }
-
         Charset c = null;
         try {
             c = Charset.forName(charset);
         } catch (Exception ex) {
+            InvalidParamException ipe = new InvalidParamException("unknown-charset",
+                    charset, ac);
+            CssError cerr = new CssError(getSourceFile(), getBeginLine(),
+                    getBeginColumn(), getEndLine(), getEndColumn(), ipe);
+            ac.getFrame().addError(cerr);
             return;
         }
+        for (CssValidatorListener listener : listeners) {
+            listener.addCharSet(charset);
+        }
+
         boolean charsetFromBOM = ac.isCharsetFromBOM(getURL());
         if (charsetFromBOM && ac.getCssVersion().compareTo(CssVersion.CSS3) >= 0) {
             // TODO FIXME proper execption type.
