@@ -23,7 +23,6 @@ import org.w3c.css.selectors.IdSelector;
 import org.w3c.css.util.ApplContext;
 import org.w3c.css.util.CssVersion;
 import org.w3c.css.util.InvalidParamException;
-import org.w3c.css.util.Messages;
 import org.w3c.css.util.UnescapeFilterReader;
 import org.w3c.css.util.Util;
 import org.w3c.css.util.Warning;
@@ -254,8 +253,8 @@ public final class StyleSheetParser
             cssFouffa.parseStyle();
         } catch (Exception e) {
             Errors er = new Errors();
-            er.addError(new org.w3c.css.parser.CssError(Messages.escapeString(url.toString()),
-                    -1, new Exception(Messages.escapeString(e.getMessage()))));
+            er.addError(new org.w3c.css.parser.CssError(url.toString(),
+                    -1, new Exception(e.getMessage())));
             notifyErrors(er);
         } finally {
             if (doneref) {

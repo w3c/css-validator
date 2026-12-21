@@ -4,6 +4,7 @@
 // Please first read the full copyright statement in file COPYRIGHT.html
 package org.w3c.css.error;
 
+import org.apache.commons.text.StringEscapeUtils;
 import org.w3c.css.util.ApplContext;
 import org.w3c.css.util.Utf8Properties;
 
@@ -58,13 +59,16 @@ public class ErrorReportSOAP12 extends ErrorReport {
         } else {
             report = messages.getProperty("sender");
         }
-        processError(report, errorMessage, title + ' ' + exception);
+        // both end up as XML: same escaping as $esc.xml in the templates
+        // (markup characters escaped, forbidden characters XML removed)
+        processError(report, StringEscapeUtils.escapeXml10(errorMessage),
+                StringEscapeUtils.escapeXml10(title + ' ' + exception));
     }
 
     /**
-     * Prints on the output the soap message str, where each entity<br/>
-     * has been replaced by it's value<br/>
-     * An entity is an xml comment (&lt;!-- --&gt;) containing a single word
+     * Prints on the output the SOAP message str, where each entity<br/>
+     * has been replaced by its value<br/>
+     * An entity is an XML comment (&lt;!-- --&gt;) containing a single word
      * beginning by #<br/>
      * Valid entities names are:
      * <ul>

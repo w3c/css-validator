@@ -49,7 +49,7 @@ public class ErrorReportHTML extends ErrorReport {
                 out.println("<h2>Target: " + Util.escapeHTML(title) + "</h2>");
                 out.println("<div class=\"error\">");
                 if (e instanceof ResourceNotFoundException) {
-                    out.println("<p>" + e.toString() + "</p>");
+                    out.println("<p>" + Util.escapeHTML(e.toString()) + "</p>");
                 } else if (e instanceof IOException) {
                     out.println("<p>I/O Error: ");
                     out.println(Util.escapeHTML(e.getMessage()));
@@ -71,7 +71,7 @@ public class ErrorReportHTML extends ErrorReport {
                     out.println("<p>Oups! Internal error!</p><p>");
                     e.printStackTrace();
                 } else {
-                    out.println(e.toString());
+                    out.println(Util.escapeHTML(e.toString()));
                 }
                 out.println("</p></div>\n<hr />\n<p><img src='images/mwc"
                         + "ss.gif' alt='made with CSS' /></p>\n<addres" + "s><a href='Email.html'>www-validator-css</a"

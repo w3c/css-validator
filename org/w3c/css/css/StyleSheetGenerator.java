@@ -3,12 +3,16 @@ package org.w3c.css.css;
 import org.apache.velocity.Template;
 import org.apache.velocity.VelocityContext;
 import org.apache.velocity.app.Velocity;
+import org.apache.velocity.app.event.EventCartridge;
 import org.apache.velocity.exception.ParseErrorException;
 import org.apache.velocity.exception.ResourceNotFoundException;
 import org.apache.velocity.runtime.RuntimeConstants;
 import org.apache.velocity.runtime.resource.loader.ClasspathResourceLoader;
 import org.apache.velocity.tools.ToolManager;
-import org.apache.velocity.tools.generic.EscapeTool;
+import org.w3c.css.css.escape.VelocityEscapeReferenceInsertion;
+import org.w3c.css.css.escape.VelocityHTMLEscapeReferenceInsertion;
+import org.w3c.css.css.escape.VelocityJSONEscapeReferenceInsertion;
+import org.w3c.css.css.escape.VelocityXMLEscapeReferenceInsertion;
 import org.w3c.css.error.ErrorReportHTML;
 import org.w3c.css.parser.CssError;
 import org.w3c.css.parser.CssErrorToken;
@@ -47,6 +51,7 @@ public class StyleSheetGenerator extends StyleReport {
     private PrintWriter out;
     private Template template;
     private String template_file;
+    private VelocityEscapeReferenceInsertion escaper;
     private String default_lang = "en";
     private ApplContext ac;
     private StyleSheet style;
@@ -113,14 +118,34 @@ public class StyleSheetGenerator extends StyleReport {
         this.template_file = availableFormat.getProperty(document);
 
         context = new VelocityContext(velocityToolManager.createContext());
-        context.put("esc", new EscapeTool());
-        // add a static ref for templates that needs to do some escaping
-        context.put("Messages", Messages.class);
+        // escaping is now done when inserting into the template
+        switch (template_file) {
+            case "xhtml.properties":
+                VelocityHTMLEscapeReferenceInsertion html = new VelocityHTMLEscapeReferenceInsertion();
+                context.put("html", html);
+                escaper = html;
+                break;
+            case "soap12.properties":
+            case "ucn.properties":
+            case "xml.properties":
+                VelocityXMLEscapeReferenceInsertion xml = new VelocityXMLEscapeReferenceInsertion();
+                context.put("xml", xml);
+                escaper = xml;
+                break;
+            case "json.properties":
+                escaper = new VelocityJSONEscapeReferenceInsertion();
+                break;
+        }
+        if (escaper != null) {
+            EventCartridge ec = new EventCartridge();
+            ec.addEventHandler(escaper);
+            ec.attachToContext(context);
+        }
         // adjust the source name if needed
         if (ac.isInputFake()) {
             title = title.substring(title.lastIndexOf('/') + 1);
         }
-        context.put("file_title", queryReplace(title));
+        context.put("file_title", title);
 
         // W3C_validator_result
         warnings = style.getWarnings();
@@ -133,13 +158,13 @@ public class StyleSheetGenerator extends StyleReport {
         if (ac.getLang() == null || ac.getLang().equals(default_lang)) {
             for (Object s : ac_default.getMsg().properties.keySet()) {
                 k = String.valueOf(s);
-                context.put(k, ac.getMsg().getString(k));
+                context.put(k, catalogValue(ac.getMsg().getString(k)));
             }
         } else {
             for (Object s : ac_default.getMsg().properties.keySet()) {
                 k = String.valueOf(s);
                 v = ac.getMsg().getString(k);
-                context.put(k, (v == null) ? ac_default.getMsg().getString(k) : v);
+                context.put(k, catalogValue((v == null) ? ac_default.getMsg().getString(k) : v));
             }
         }
 
@@ -158,7 +183,7 @@ public class StyleSheetGenerator extends StyleReport {
             context.put("languages", languages.toArray());
             String link = ac.getLink().replaceAll("&lang=.*&", "&");
             link = link.replaceAll("&lang=.*$", "");
-            context.put("link", "?" + link.replaceAll("&", "&amp;"));
+            context.put("link", "?" + link);
         }
 
         // generated values
@@ -318,7 +343,6 @@ public class StyleSheetGenerator extends StyleReport {
                         produceParseException((CssParseException) ex, h);
                     } else if (ex instanceof InvalidParamException) {
                         h.put("ClassName", "invalidparam");
-                        h.put("ErrorMsg", queryReplace((String) h.get("ErrorMsg")));
                     } else if (ex instanceof IOException) {
                         String stringError = ex.toString();
                         // int index = stringError.indexOf(':');
@@ -366,7 +390,7 @@ public class StyleSheetGenerator extends StyleReport {
                             }
                             sb.append(msg_parts[k]);
                         }
-                        h.put("ErrorMsg", queryReplace(sb.toString()));
+                        h.put("ErrorMsg", sb.toString());
                     } else {
                         h.put("ClassName", "unkownerror");
                         h.put("ErrorMsg", ac.getMsg().getErrorString("unknown")
@@ -467,34 +491,34 @@ public class StyleSheetGenerator extends StyleReport {
         }
         if ((error.getException() != null) && (error.getMessage() != null)) {
             if (error.isParseException()) {
-                ret = queryReplace(error.getMessage());
+                ret = error.getMessage();
             } else {
                 Exception ex = error.getException();
                 if (ex instanceof NumberFormatException) {
                     ret = ac.getMsg().getGeneratorString("invalid-number");
                 } else {
-                    ret = queryReplace(ex.getMessage());
+                    ret = ex.getMessage();
                 }
             }
             if (error.getSkippedString() != null) {
                 ht_error.put("span_class_parse_error", "skippedString");
                 ht_error.put("span_value_parse_error",
-                        queryReplace(error.getSkippedString()));
+                        error.getSkippedString());
             } else if (error.getExp() != null) {
                 ret += " : ";// + queryReplace(error.getExp().toStringFromStart());
                 ht_error.put("span_class_parse_error", "exp");
                 ht_error.put("span_value_parse_error",
-                        queryReplace(error.getExp().toString()));
+                        error.getExp().toString());
             }
         } else {
             ret = ac.getMsg().getGeneratorString("unrecognize");
             ht_error.put("span_class_parse_error", "unrecognized");
             if (error.getSkippedString() != null) {
                 ht_error.put("span_value_parse_error",
-                        queryReplace(error.getSkippedString()));
+                        error.getSkippedString());
             } else if (error.getExp() != null) {
                 ht_error.put("span_value_parse_error",
-                        queryReplace(error.getExp().toStringFromStart()));
+                        error.getExp().toStringFromStart());
             } else {
                 // nothing useful to add
             }
@@ -503,48 +527,11 @@ public class StyleSheetGenerator extends StyleReport {
     }
 
     /**
-     * @param s, the string to convert
-     * @return the string s with html character escaped
+     * Message catalog strings are already markup (HTML fragments, whose
+     * entities are the ones XML predefines): insert them unescaped.
      */
-    private String queryReplace(String s) {
-        if (!"xhtml.properties".equals(this.template_file)) {
-            return s;
-        }
-        if (s != null) {
-            int len = s.length();
-            StringBuilder ret = new StringBuilder(len + 16);
-            char c;
-
-            for (int i = 0; i < len; i++) {
-                switch (c = s.charAt(i)) {
-                    case '&':
-                        ret.append("&amp;");
-                        break;
-                    case '\'':
-                        ret.append("&#39;");
-                        break;
-                    case '"':
-                        ret.append("&quot;");
-                        break;
-                    case '<':
-                        ret.append("&lt;");
-                        break;
-                    case '>':
-                        ret.append("&gt;");
-                        break;
-                    case '\u201C':
-                        ret.append("<code>");
-                        break;
-                    case '\u201D':
-                        ret.append("</code>");
-                        break;
-                    default:
-                        ret.append(c);
-                }
-            }
-            return ret.toString();
-        }
-        return "[empty string]";
+    private Object catalogValue(String v) {
+        return (escaper != null) ? VelocityEscapeReferenceInsertion.markup(v) : v;
     }
 
     /**
