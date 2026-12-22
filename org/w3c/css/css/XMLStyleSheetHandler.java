@@ -474,9 +474,13 @@ public class XMLStyleSheetHandler implements ContentHandler, LexicalHandler,
         }
         if (uri != null) {
             return new InputSource(uri);
-        } else {
-            return new InputSource(new URL(baseURI, systemId).toString());
         }
+        // not one of the DTDs in the catalog ship
+        // empty entity is enough for a non-validating parse.
+        InputSource empty = new InputSource(new StringReader(""));
+        empty.setPublicId(publicId);
+        empty.setSystemId(systemId);
+        return empty;
     }
 
     void parse(URL url) throws Exception {
@@ -501,6 +505,9 @@ public class XMLStyleSheetHandler implements ContentHandler, LexicalHandler,
             ex.printStackTrace();
         }
         xmlParser.setContentHandler(this);
+        xmlParser.setEntityResolver(this);
+        xmlParser.setProperty("http://apache.org/xml/properties/security-manager",
+                new org.apache.xerces.util.SecurityManager());
 
         connection = HTTPURL.getConnection(url, ac);
         in = HTTPURL.getInputStream(ac, connection);
@@ -553,11 +560,13 @@ public class XMLStyleSheetHandler implements ContentHandler, LexicalHandler,
             xmlParser.setFeature("http://xml.org/sax/features/external-general-entities", false);
 
             xmlParser.setErrorHandler(this);
-            xmlParser.setEntityResolver(this);
         } catch (Exception ex) {
             ex.printStackTrace();
         }
         xmlParser.setContentHandler(this);
+        xmlParser.setEntityResolver(this);
+        xmlParser.setProperty("http://apache.org/xml/properties/security-manager",
+                new org.apache.xerces.util.SecurityManager());
         InputStream cis = HTTPURL.getInputStream(ac, connection);
         InputSource source = new InputSource(cis);
         String streamEncoding = HTTPURL.getCharacterEncoding(ac, connection);
@@ -614,6 +623,9 @@ public class XMLStyleSheetHandler implements ContentHandler, LexicalHandler,
             ex.printStackTrace();
         }
         xmlParser.setContentHandler(this);
+        xmlParser.setEntityResolver(this);
+        xmlParser.setProperty("http://apache.org/xml/properties/security-manager",
+                new org.apache.xerces.util.SecurityManager());
         if (fileName != null) {
             baseURI = new URL(fileName);
             documentURI = new URL(fileName);
