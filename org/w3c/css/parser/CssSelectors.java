@@ -81,7 +81,7 @@ public final class CssSelectors extends SelectorsList
     //private int hashGeneral;
 
     // The CssStyle to use
-    private static Class<?> style;
+    private Class<?> style;
 
     // see isEmpty and addProperty
     private boolean Init;
@@ -103,27 +103,6 @@ public final class CssSelectors extends SelectorsList
         this.ac = ac;
     }
 
-    private CssSelectors(Class<?> style) {
-        super();
-        CssSelectors.style = style;
-        try {
-            properties = (CssStyle) style.getConstructor().newInstance();
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-        this.ac = null;
-    }
-
-    /**
-     * Create a new CssSelectors with a previous selector.
-     *
-     * @param next the next selector
-     */
-    public CssSelectors(CssSelectors next) {
-        this(CssSelectors.style);
-        this.next = next;
-    }
-
     /**
      * Create a new CssSelectors with a previous selector.
      *
@@ -135,8 +114,7 @@ public final class CssSelectors extends SelectorsList
     }
 
     /**
-     * Set the style for all contexts. Don't forget to invoke this method if you
-     * want a style !
+     * Set the style for this context
      *
      * @param style0 the style
      */
