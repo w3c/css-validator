@@ -2635,6 +2635,32 @@ ArrayList<CssSelectors> selector_list() :
 	}		
 }
 
+/**
+ * The argument of :is() and :where(), where empty items are ignored
+ *
+ * @spec https://www.w3.org/TR/selectors-4/#typedef-forgiving-selector-list
+ */
+ArrayList<CssSelectors> forgiving_selector_list() :
+{
+	CssSelectors selector;
+	ArrayList<CssSelectors> context_set = new ArrayList<CssSelectors>();
+}
+{
+	( LOOKAHEAD({ (getToken(1).kind != COMMA) && (getToken(1).kind != RPAREN) }) selector=complex_selector(null) {
+		if (selector != null) {
+			context_set.add(selector);
+		}
+	} ( <S> )* )?
+	( <COMMA> ( <S> )* ( LOOKAHEAD({ (getToken(1).kind != COMMA) && (getToken(1).kind != RPAREN) }) selector=complex_selector(null) {
+		if (selector != null) {
+			context_set.add(selector);
+		}
+	} ( <S> )* )? )*
+	{
+		return context_set;
+	}
+}
+
 ArrayList<CssSelectors> relative_selector_list() :
 {
         CssSelectors selector;
@@ -3503,7 +3529,7 @@ CssANPlusB anpb = null;
 			       getBeginColumn(), getEndLine(), getEndColumn(), e));
 		}
 	    }
-	    | ( ( n=<FUNCTIONIS> | n=<FUNCTIONNOT> ) ( <S> )* selector_list=selector_list() ( <S> )* ) {
+	    | ( n=<FUNCTIONNOT> ( <S> )* selector_list=selector_list() ( <S> )* ) {
 		try {
 			setPseudoFunction(s, convertStringIndex(n.image, 0, n.image.length() -1, false).toLowerCase(), null, selector_list);
 		} catch(InvalidParamException e) {
@@ -3511,12 +3537,8 @@ CssANPlusB anpb = null;
 			ac.getFrame().addError(new CssError(getSourceFile(), getBeginLine(),
 						getBeginColumn(), getEndLine(), getEndColumn(), e));
 		}
-            } // we must be more forgiving for :where()
-            | ( n=<FUNCTIONWHERE> ( <S> )* try {  selector_list=selector_list() ( <S> )* } catch (ParseException ignored) {
-						s.setPseudoFun(ac, convertStringIndex(n.image, 0, n.image.length() -1, false).toLowerCase(),
-								skip_to_matching_paren());
-						}
-	      )
+            } // we must be more forgiving for :is() and :where()
+            | ( ( n=<FUNCTIONIS> | n=<FUNCTIONWHERE> ) ( <S> )* selector_list=forgiving_selector_list() )
 		{
                try {
                         setPseudoFunction(s, convertStringIndex(n.image, 0, n.image.length() -1, false).toLowerCase(), null, selector_list);
